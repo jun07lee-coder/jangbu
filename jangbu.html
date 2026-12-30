@@ -73,7 +73,7 @@ const put=(k,v)=>{if(!k.startsWith(KEY))throw Error('작업일보 칸');localSto
 let tm;function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('msg').hidden=true,3200)}
 
 const TAX=['부가세','종합소득세'];
-const VER='2026-12-30 11:20';
+const VER='2026-12-30 11:45';
 const CATS0=['통신비','식대','선물','교제비','지입료','보험','그 외'],DUP={'지입료':'지입료','보험':'보험·세금'},WC=['유류대','지입료','부속','수리비','오일·필터','보험·세금','기타'];
 /* ex: {id:{d 날짜,c 항목,t 내용,a 금액,k 생활비에도 잡힘}}, life: {'2026-10':뱅크샐러드 금액}, cats 항목, sub: 생활비에서 뺄 작업일보 지출 */
 const load=()=>{const o=obj(KEY);let c=o.cats||CATS0;if(o.cats&&o.v!==2){c=c.filter(x=>!DUP[x]&&!TAX.includes(x));const i=c.indexOf('그 외');c.splice(i<0?c.length:i,0,'지입료','보험')}return{v:2,ex:o.ex||{},life:o.life||{},cats:c,sub:o.sub||[]}};
@@ -175,7 +175,7 @@ function costForm(B,id,x,day0){let day=x?.d||day0||inDay(),own_=false,cat=x?.c||
   say(skip.has(nid)?`저장했습니다. 작업일보에 같은 ${c}가 있어 한 번만 셉니다`:`${c} ${fm(v)}원 저장했습니다`);if(x){clean();shut('edit:'+id)}else addUI(day)};
  const r=el('div',null,x?'row act':'act'),sv=press(btn(x?'고쳐 저장':'저장',null,'p'),save);if(x){const del=btn('삭제',()=>{if(!del.dataset.ok){del.dataset.ok=1;del.textContent='정말 삭제';return}clean();if(change(o=>{delete o.ex[id]})){shut('edit:'+id);say('지웠습니다')}});r.append(del)}r.append(sv);
  const du=[];if(x&&(skip.has(id)||x.o)){const u=btn('',()=>{sep=!sep;ut()}),ut=()=>{u.textContent=sep?'따로 세는 중 — 한 번만 세기로':'따로 세기 (진짜로 두 건일 때)'};ut();du.push(el('p',skip.has(id)?`작업일보에도 ${x.c}가 있어 작업일보 것만 세고 있습니다.`:'작업일보 것과 따로 세고 있습니다.','mut'),u)}
- pd();B.replaceChildren(el('h2',x?'고치기':'사업비·세금 적기'),field('날짜',d),lab,pk,dl,ow,field('금액',a),field('내용 (안 적어도 됨)',t),kl,...du,s,r);
+ pd();B.replaceChildren(el('h2',x?'고치기':'사업비·세금 적기'),d,lab,pk,dl,ow,field('금액',a),field('내용 (안 적어도 됨)',t),kl,...du,s,r);
  return{changed:()=>val()!==v0,save,typed:()=>!!(num(a.value)||t.value.trim()||own.value.trim()),del(v){dm=v;if(!v)sel=new Set();s.textContent='';pd()},cats:()=>{if(!dm)pd()}}}
 function addUI(day){addForm=costForm($('add'),'',null,day)}
 function editUI(id){const x=D.ex[id];if(!x){S=S.filter(k=>k!=='edit:'+id);swap();show();return}draft=costForm($('form'),id,x)}
