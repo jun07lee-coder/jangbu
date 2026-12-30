@@ -73,7 +73,7 @@ const put=(k,v)=>{if(!k.startsWith(KEY))throw Error('작업일보 칸');localSto
 let tm;function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('msg').hidden=true,3200)}
 
 const TAX=['부가세','종합소득세'];
-const VER='2026-12-30 11:45';
+const VER='2026-12-30 12:35';
 const CATS0=['통신비','식대','선물','교제비','지입료','보험','그 외'],DUP={'지입료':'지입료','보험':'보험·세금'},WC=['유류대','지입료','부속','수리비','오일·필터','보험·세금','기타'];
 /* ex: {id:{d 날짜,c 항목,t 내용,a 금액,k 생활비에도 잡힘}}, life: {'2026-10':뱅크샐러드 금액}, cats 항목, sub: 생활비에서 뺄 작업일보 지출 */
 const load=()=>{const o=obj(KEY);let c=o.cats||CATS0;if(o.cats&&o.v!==2){c=c.filter(x=>!DUP[x]&&!TAX.includes(x));const i=c.indexOf('그 외');c.splice(i<0?c.length:i,0,'지입료','보험')}return{v:2,ex:o.ex||{},life:o.life||{},cats:c,sub:o.sub||[]}};
@@ -136,9 +136,11 @@ function goHome(){const i=H().i;S=[];$('ask')?.remove();clean();if(i>0){hop=true
 let draft=null;const dirty=()=>!!panel()&&!!draft?.changed(),clean=()=>{draft=null};
 /* 고치고 저장 안 한 채 나가려 할 때 */
 function ask(next){$('ask')?.remove();document.activeElement?.blur?.();const b=el('div',null,'ov'),c=el('div',null,'card stk'),B=(t,fn,k)=>btn(t,()=>{b.remove();fn()},k);b.id='ask';b.setAttribute('role','dialog');c.append(el('b','고친 것을 저장하지 않았습니다'),B('저장하고 나가기',()=>draft?.save(),'p'),B('저장 안 하고 나가기',()=>{clean();next()}),B('계속 고치기',()=>{}));b.append(c);document.body.append(b)}
+/* 편 것이 화면 아래에 묻히지 않게 위로 올린다 */
+const rise=e=>requestAnimationFrame(()=>scrollTo({top:Math.max(0,e.getBoundingClientRect().top+scrollY-10),behavior:'smooth'}));
 function show(k){const p=panel(),life=p==='life',st=p==='set';$('add').hidden=!!p;$('form').hidden=!p||st;$('setc').hidden=!st;['tcard','lcard','ycard'].forEach(i=>$(i).hidden=st);$('bAdd').setAttribute('aria-pressed',!life&&!st);$('bLife').setAttribute('aria-pressed',life);$('bSet').setAttribute('aria-pressed',st);
  if(k&&k===p){if(st)setUI();else if(life){lm=ym;lifeUI()}else editUI(p.slice(5));scrollTo(0,0)}if(!p||st){$('form').textContent='';clean()}
- $('bYear').setAttribute('aria-expanded',on('year'));$('bYear').lastChild.textContent=on('year')?'▲':'▼';$('yr').hidden=!on('year');if(k==='year')yearUI();
+ $('bYear').setAttribute('aria-expanded',on('year'));$('bYear').lastChild.textContent=on('year')?'▲':'▼';$('yr').hidden=!on('year');if(k==='year'){yearUI();rise($('ycard'))}
  if(k==='del'){delMode=true;addForm.del(true)}$('old').hidden=!on('old')||!on('set');if(!on('old'))$('old').textContent='';if(ov&&!on(ov.k)){ov.box.remove();ov=null}if(!on('del')&&delMode)delOff()}
 $('bAdd').onclick=()=>{const p=panel();if(p)shut(p)};$('bLife').onclick=()=>{if(!on('life'))open('life')};$('bYear').onclick=()=>open('year');$('bSet').onclick=()=>{if(!on('set'))open('set')};
 /* 손을 떼는 순간 바로: 자판이 내려가며 화면이 움직여 두 번 눌러야 하는 일을 막는다 */
@@ -207,7 +209,7 @@ const bkText=()=>{if(bkMsg)return bkMsg;const a=+get(KEY+'_at');if(!a)return'아
 const bkUI=()=>{if(on('set'))setUI();else if(/못했/.test(bkMsg))say(bkMsg)};
 function setUI(){const out=[el('label','뱅크샐러드 생활비에도 잡히는 작업일보 지출'),el('p','표시하면 두 번 빠지지 않게 생활비에서 뺍니다.','mut')];
  [...new Set(['유류대','수리비',...W.cats])].forEach(c=>{const l=el('label',null,'chk'),i=input('checkbox');i.checked=D.sub.includes(c);i.onchange=()=>change(o=>{o.sub=i.checked?[...new Set([...o.sub,c])]:o.sub.filter(x=>x!==c)});l.append(i,c);out.push(l)});
- out.push(el('label','백업'));if(bkReady()){const l=el('label',null,'chk'),i=input('checkbox');i.checked=bkOn();i.onchange=()=>{try{put(KEY+'_bk',i.checked?'1':'0')}catch(e){}bkMsg='';if(i.checked)bkRun();else setUI()};l.append(i,'작업일보와 같은 비공개 저장소에 자동 백업');out.push(l);if(bkOn()){out.push(el('p',bkText(),'mut'));if(bkAsk||/다른 백업/.test(bkMsg)){const r=el('div',null,'row');r.style.marginBottom='10px';r.append(btn('백업 가져와 합치기',()=>{try{const n=merge(bkAsk);say(n+'건 가져왔습니다');bkRun(true)}catch(e){say('백업을 읽지 못했습니다')}},'p'),(b=>{b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='정말 덮어쓰기';return}bkRun(true)};return b})(btn('이 휴대폰 것으로 덮어쓰기')));out.push(r)}else out.push(btn('지금 백업',()=>bkRun()),(b=>{b.style.marginTop='10px';return b})(btn(on('old')?'지난 백업 닫기':'지난 백업에서 되돌리기',()=>{open('old');if(on('old'))oldUI();setUI()})))}}
+ out.push(el('label','백업'));if(bkReady()){const l=el('label',null,'chk'),i=input('checkbox');i.checked=bkOn();i.onchange=()=>{try{put(KEY+'_bk',i.checked?'1':'0')}catch(e){}bkMsg='';if(i.checked)bkRun();else setUI()};l.append(i,'작업일보와 같은 비공개 저장소에 자동 백업');out.push(l);if(bkOn()){out.push(el('p',bkText(),'mut'));if(bkAsk||/다른 백업/.test(bkMsg)){const r=el('div',null,'row');r.style.marginBottom='10px';r.append(btn('백업 가져와 합치기',()=>{try{const n=merge(bkAsk);say(n+'건 가져왔습니다');bkRun(true)}catch(e){say('백업을 읽지 못했습니다')}},'p'),(b=>{b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='정말 덮어쓰기';return}bkRun(true)};return b})(btn('이 휴대폰 것으로 덮어쓰기')));out.push(r)}else out.push(btn('지금 백업',()=>bkRun()),(b=>{b.style.marginTop='10px';return b})(btn(on('old')?'지난 백업 닫기':'지난 백업에서 되돌리기',()=>{open('old');if(on('old'))oldUI().then(()=>on('old')&&rise($('old')));setUI()})))}}
  const f=el('label','백업 파일 불러오기'),fi=input('file');fi.onchange=async()=>{try{const n=merge(JSON.parse(await fi.files[0].text()));say(n+'건 불러왔습니다')}catch(e){say('사업 장부 백업 파일이 아닙니다')}fi.value=''};f.append(fi);const sv=btn('백업 파일 저장',()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([bkBody()],{type:'application/json'}));a.download=`사업장부백업_${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)});sv.style.marginTop='10px';out.push(sv,f);$('set').replaceChildren(...out)}
 
 /* 지난 백업에서 되돌리기: 깃허브에 남은 것 중 하나를 고르면 지금 것을 먼저 백업하고 바꾼다 */
